@@ -1,0 +1,17 @@
+# Ignore video and image files
+*.mp4
+*.avi
+*.png
+*.jpg
+
+# Ignore output files
+outputs/
+
+# Python cache files
+__pycache__/
+
+# Spyder project files
+.spyproject/
+
+# Microsoft Word lock files
+~$*.docx
