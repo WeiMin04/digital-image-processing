@@ -1,65 +1,109 @@
 # -*- coding: utf-8 -*-
 """
-Created on Sat Jun 14 22:47:11 2025
-
-@author: User
+Task A: Brightness Detection + Face Blur
+Created on Jun 14, 2025
 """
 
 import cv2
 import numpy as np
+import os
 
-# Open the input video
-vid = cv2.VideoCapture(r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\street.mp4")
+#File Paths, need to change to your path
+input_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\alley.mp4"
+output_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\outputs\processed_video.avi"
+face_model = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\face_detector.xml"
 
-# ✅ Check if video loaded successfully
+#Load Haar cascade
+face_cascade = cv2.CascadeClassifier(face_model)
+
+#Open video
+vid = cv2.VideoCapture(input_path)
 if not vid.isOpened():
-    print("❌ Failed to open video.")
+    print("Failed to open video.")
     exit()
 else:
-    print("✅ Video loaded.")
+    print("Video loaded.")
 
-# ✅ Get the actual width and height of the input video
+#Get frame size
 width = int(vid.get(cv2.CAP_PROP_FRAME_WIDTH))
 height = int(vid.get(cv2.CAP_PROP_FRAME_HEIGHT))
-fps = vid.get(cv2.CAP_PROP_FPS)
-print(f"Video resolution: {width}x{height}, FPS: {fps}")
+fps = 25
+#change the fps according to the video, can use the code below to check the fps
+#fps = vid.get(cv2.CAP_PROP_FPS)
+#print(f"FPS: {fps}")
 
-# Output video writer
-out = cv2.VideoWriter(
-    r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\outputs\processed_video.avi",
-    cv2.VideoWriter_fourcc(*"MJPG"), 
-    fps, 
-    (width, height)
-)
+#Prepare video writer
+os.makedirs(os.path.dirname(output_path), exist_ok=True)
+out = cv2.VideoWriter(output_path,
+                      cv2.VideoWriter_fourcc(*'MJPG'),
+                      fps,
+                      (width, height))
 
-# Load Haar cascade model for face detection
-face_cascade = cv2.CascadeClassifier(
-    r"C:\Users\User\anaconda3\Lib\site-packages\cv2\data\haarcascade_frontalface_default.xml"
-)
+#Read first frame and check brightness
+success, first_frame = vid.read()
+if not success:
+    print("Failed to read first frame.")
+    vid.release()
+    exit()
 
-# Frame processing
-frame_count = 0
-while True:
+gray_first = cv2.cvtColor(first_frame, cv2.COLOR_BGR2GRAY)
+brightness = np.mean(gray_first)
+night = brightness < 100
+
+print(f"Brightness = {brightness:.2f}")
+print("Night detected" if night else " Daytime detected")
+
+#Reset video position to beginning before processing in loop
+vid.set(cv2.CAP_PROP_POS_FRAMES, 0)
+
+#Get total number of frames
+total_no_frames = int(vid.get(cv2.CAP_PROP_FRAME_COUNT))
+
+#Process all frames using a for loop
+frame_counter = 0
+for frame_count in range(0, total_no_frames):
+
     success, frame = vid.read()
     if not success:
-        print("✅ Finished processing all frames.")
+        print(f"Failed to read frame {frame_count}")
         break
 
-    # Detect and blur faces
+    #Increasing the brightness if it's night
+    if night:
+        frame = cv2.convertScaleAbs(frame, alpha=1.3, beta=50) #may change the brightness according to the video
+
+    #blurring the faces
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    faces = face_cascade.detectMultiScale(gray, 1.3, 5)
+    faces = face_cascade.detectMultiScale(
+        gray,
+        scaleFactor=1.1,       # more sensitive
+        minNeighbors=6,        # allow more detections, can change accordingly
+        minSize=(20, 20)       # catch smaller/tilted faces, can change accordingly
+    )
+    filtered_faces = []
     for (x, y, w, h) in faces:
-        face_region = frame[y:y+h, x:x+w]
-        blurred = cv2.GaussianBlur(face_region, (51, 51), 30)
-        frame[y:y+h, x:x+w] = blurred
+        if w > 40 and h > 40:  # filter out small regions
+            filtered_faces.append((x, y, w, h))
+        
+    for (x, y, w, h) in filtered_faces:
+        padding = 20
+        x1 = max(x - padding, 0)
+        y1 = max(y - padding, 0)
+        x2 = min(x + w + padding, frame.shape[1])
+        y2 = min(y + h + padding, frame.shape[0])
+
+    roi = frame[y1:y2, x1:x2]
+    blurred = cv2.GaussianBlur(roi, (51, 51), 30)
+    frame[y1:y2, x1:x2] = blurred
 
     out.write(frame)
-    frame_count += 1
+    frame_counter += 1
 
-print(f"✅ Total frames written: {frame_count}")
-
-# Cleanup
+#Clean up
 vid.release()
 out.release()
-cv2.destroyAllWindows()
+
+print(f"Finished! Total frames written: {frame_counter}")
+print(f"Output saved to: {output_path}")
+
 
