@@ -1,93 +1,95 @@
-# -*- coding: utf-8 -*-
-"""
-Task A: Brightness Detection + Face Blur
-Created on Jun 14, 2025
-"""
-
 import cv2
 import numpy as np
-import os
 
-#File Paths, need to change to your path
-input_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\alley.mp4"
-output_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\outputs\processed_video.avi"
-face_model = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\face_detector.xml"
+input_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\alley.mp4"
+pip_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\talking.mp4"
+endscreen_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\endscreen.mp4"
+watermark1_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark1.png"
+watermark2_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark2.png"
+face_model_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\face_detector.xml"
+output_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\outputs\final_video_alley.avi"
 
-#Load Haar cascade
-face_cascade = cv2.CascadeClassifier(face_model)
+output_fps = 30.0
+pip_scale = 0.25
+pip_margin = 20
+brightness_threshold = 100
 
-#Open video
-vid = cv2.VideoCapture(input_path)
-if not vid.isOpened():
-    print("Failed to open video.")
+def prepare_white_watermark(path, video_dimensions):
+    watermark_img = cv2.imread(path)
+    if watermark_img is None:
+        return None, None
+    resized = cv2.resize(watermark_img, video_dimensions, interpolation=cv2.INTER_AREA)
+    gray = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
+    _, mask = cv2.threshold(gray, 10, 255, cv2.THRESH_BINARY)
+    mask_inv = cv2.bitwise_not(mask)
+    white_layer = np.full(resized.shape, (255, 255, 255), dtype=np.uint8)
+    white_foreground = cv2.bitwise_and(white_layer, white_layer, mask=mask)
+    return white_foreground, mask_inv
+
+face_cascade = cv2.CascadeClassifier(face_model_path)
+if face_cascade.empty():
     exit()
-else:
-    print("Video loaded.")
 
-#Get frame size
-width = int(vid.get(cv2.CAP_PROP_FRAME_WIDTH))
-height = int(vid.get(cv2.CAP_PROP_FRAME_HEIGHT))
-fps = 50
-#change the fps according to the video, can use the code below to check the fps
-#fps = vid.get(cv2.CAP_PROP_FPS)
-#print(f"FPS: {fps}")
+video_capture = cv2.VideoCapture(input_video_path)
+pip_capture = cv2.VideoCapture(pip_video_path)
+endscreen_capture = cv2.VideoCapture(endscreen_video_path)
 
-#Prepare video writer
-os.makedirs(os.path.dirname(output_path), exist_ok=True)
-out = cv2.VideoWriter(output_path,
-                      cv2.VideoWriter_fourcc(*'MJPG'),
-                      fps,
-                      (width, height))
+if not video_capture.isOpened():
+    exit()
+if not pip_capture.isOpened():
+    exit()
+if not endscreen_capture.isOpened():
+    exit()
 
-#Read first frame and check brightness
-success, first_frame = vid.read()
+main_width = int(video_capture.get(cv2.CAP_PROP_FRAME_WIDTH))
+main_height = int(video_capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
+main_frames = int(video_capture.get(cv2.CAP_PROP_FRAME_COUNT))
+
+fourcc = cv2.VideoWriter_fourcc(*'MJPG')
+video_writer = cv2.VideoWriter(output_video_path, fourcc, output_fps, (main_width, main_height))
+
+wm1_fg, wm1_mask_inv = prepare_white_watermark(watermark1_path, (main_width, main_height))
+wm2_fg, wm2_mask_inv = prepare_white_watermark(watermark2_path, (main_width, main_height))
+if wm1_fg is None or wm2_fg is None:
+    exit()
+watermarks = [{"fg": wm1_fg, "mask_inv": wm1_mask_inv}, {"fg": wm2_fg, "mask_inv": wm2_mask_inv}]
+
+pip_width = int(main_width * pip_scale)
+pip_height = int(main_height * pip_scale)
+
+success, first_frame = video_capture.read()
 if not success:
-    print("Failed to read first frame.")
-    vid.release()
+    video_capture.release()
     exit()
 
 gray_first = cv2.cvtColor(first_frame, cv2.COLOR_BGR2GRAY)
 brightness = np.mean(gray_first)
-night = brightness < 100
+night = brightness < brightness_threshold
 
-print(f"Brightness = {brightness:.2f}")
-print("Night detected" if night else " Daytime detected")
+video_capture.set(cv2.CAP_PROP_POS_FRAMES, 0)
 
-#Reset video position to beginning before processing in loop
-vid.set(cv2.CAP_PROP_POS_FRAMES, 0)
-
-#Get total number of frames
-total_no_frames = int(vid.get(cv2.CAP_PROP_FRAME_COUNT))
-
-#Process all frames using a for loop
 frame_counter = 0
-for frame_count in range(0, total_no_frames):
+pip_is_active = True
 
-    success, frame = vid.read()
+while True:
+    success, frame = video_capture.read()
     if not success:
-        print(f"Failed to read frame {frame_count}")
         break
 
-    #Increasing the brightness if it's night
     if night:
-        frame = cv2.convertScaleAbs(frame, alpha=1.3, beta=50) #may change the brightness according to the video
+        frame = cv2.convertScaleAbs(frame, alpha=1.3, beta=50)
 
-    #blurring the faces
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     faces = face_cascade.detectMultiScale(
-    gray,
-    scaleFactor=1.05,
-    minNeighbors=7,
-    minSize=(40, 40),  # Increased slightly
-    maxSize=(300, 300) # Example max size, adjust based on your video
-)
+        gray,1.15,8)
+
     filtered_faces = []
     for (x, y, w, h) in faces:
-        if w > 40 and h > 40:  # filter out small regions
+        if w > 40 and h > 40:
             aspect_ratio = w / h
-            if 0.6 <= aspect_ratio <= 1.5:  # face-like shape
+            if 0.6 <= aspect_ratio <= 1.5:
                 filtered_faces.append((x, y, w, h))
-        
+
     for (x, y, w, h) in filtered_faces:
         padding = 20
         x1 = max(x - padding, 0)
@@ -102,14 +104,32 @@ for frame_count in range(0, total_no_frames):
         blurred = cv2.GaussianBlur(roi, (blur_size, blur_size), 30)
         frame[y1:y2, x1:x2] = blurred
 
-    out.write(frame)
+    if pip_is_active:
+        pip_success, pip_frame = pip_capture.read()
+        if pip_success:
+            pip_resized = cv2.resize(pip_frame, (pip_width, pip_height))
+            frame[pip_margin:pip_margin+pip_height, pip_margin:pip_margin+pip_width] = pip_resized
+        else:
+            pip_is_active = False
+
+    current_time_sec = frame_counter / output_fps
+    watermark_index = int(current_time_sec / 5) % 2
+    active_watermark = watermarks[watermark_index]
+    frame_bg = cv2.bitwise_and(frame, frame, mask=active_watermark["mask_inv"])
+    frame = cv2.add(frame_bg, active_watermark["fg"])
+
+    video_writer.write(frame)
     frame_counter += 1
 
-#Clean up
-vid.release()
-out.release()
+while True:
+    success, end_frame = endscreen_capture.read()
+    if not success:
+        break
+    resized_end = cv2.resize(end_frame, (main_width, main_height))
+    video_writer.write(resized_end)
 
-print(f"Finished! Total frames written: {frame_counter}")
-print(f"Output saved to: {output_path}")
-
-
+video_capture.release()
+pip_capture.release()
+endscreen_capture.release()
+video_writer.release()
+cv2.destroyAllWindows()
