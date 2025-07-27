@@ -65,51 +65,96 @@ def prepare_white_watermark(path, video_dimensions):
 
 
 
+# ---------------------------------------------------------
+# LOAD FACE DETECTOR (Haar Cascade Classifier)
+# ---------------------------------------------------------
 
-face_cascade = cv2.CascadeClassifier(face_model_path)
+# Loading the pre-trained face detection model from the group assignment zip file.
+face_cascade = cv2.CascadeClassifier(face_model_path) # `cv2.CascadeClassifier()` initializes the face detection model using the XML file.
 if face_cascade.empty():
-    exit()
+    print("Error: Face model failed to load. Please check the path.") # Print an error message if the model couldn't be loaded.
+    exit()  # Exit the program if the face detection model isn't loaded correctly.
 
-video_capture = cv2.VideoCapture(input_video_path)
-pip_capture = cv2.VideoCapture(pip_video_path)
-endscreen_capture = cv2.VideoCapture(endscreen_video_path)
 
-if not video_capture.isOpened():
-    exit()
-if not pip_capture.isOpened():
-    exit()
-if not endscreen_capture.isOpened():
-    exit()
 
-main_width = int(video_capture.get(cv2.CAP_PROP_FRAME_WIDTH))
-main_height = int(video_capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
-main_frames = int(video_capture.get(cv2.CAP_PROP_FRAME_COUNT))
+# ---------------------------------------------------------
+# OPEN VIDEO STREAMS
+# ---------------------------------------------------------
 
-fourcc = cv2.VideoWriter_fourcc(*'MJPG')
+# Open each video file using `cv2.VideoCapture` for the program to read frames from the videos.
+video_capture = cv2.VideoCapture(input_video_path)          # Opens the main input video.
+pip_capture = cv2.VideoCapture(pip_video_path)              # Opens the Picture-in-Picture video.
+endscreen_capture = cv2.VideoCapture(endscreen_video_path)  # Opens the end screen video.
+
+# Exit if any of the videos fail to load (incorrect path or corrupted file).
+if not video_capture.isOpened() or not pip_capture.isOpened() or not endscreen_capture.isOpened():
+    print("Error: One or more video files failed to load. Please check the paths.") # Informing the error.
+    exit() # Stop the program if any video cannot be opened.
+
+
+
+# ---------------------------------------------------------
+# GET VIDEO PROPERTIES
+# ---------------------------------------------------------
+
+# Get the width and height of the main video to set up the output video and resize overlays correctly.
+main_width = int(video_capture.get(cv2.CAP_PROP_FRAME_WIDTH))    # Get the width of the video frames.
+main_height = int(video_capture.get(cv2.CAP_PROP_FRAME_HEIGHT))  # Get the height of the video frames.
+
+# Create a `cv2.VideoWriter` object to save the processed video.
+# `output_video_path`: Where the video will be saved.
+# `fourcc`: A 4-character code (codec) for compressing the video (MJPG is a common codec for AVI files).
+# `output_fps`: The frames per second for the output video.
+# `(main_width, main_height)`: The resolution of the output video.
+fourcc = cv2.VideoWriter_fourcc(*'MJPG') # Define the video codec.
 video_writer = cv2.VideoWriter(output_video_path, fourcc, output_fps, (main_width, main_height))
 
-wm1_fg, wm1_mask_inv = prepare_white_watermark(watermark1_path, (main_width, main_height))
-wm2_fg, wm2_mask_inv = prepare_white_watermark(watermark2_path, (main_width, main_height))
+
+
+# ---------------------------------------------------------
+# PREPARE WATERMARK IMAGES
+# ---------------------------------------------------------
+
+# Call the `prepare_white_watermark` function for both watermark images.
+wm1_fg, wm1_mask_inv = prepare_white_watermark(watermark1_path, (main_width, main_height))  # Prepare the first watermark image.
+wm2_fg, wm2_mask_inv = prepare_white_watermark(watermark2_path, (main_width, main_height))  # Prepare the second watermark image.
+
+# If either watermark failed to load (returned None), then stop the process.
 if wm1_fg is None or wm2_fg is None:
-    exit()
+    print("Error: One or both watermarks failed to load or prepare.")  # Informing the error.
+    exit()  # Exit the program if watermarks aren't ready.
+
+# Store both watermark data (foreground and inverted mask) in a list, this makes it easy to switch between them later for alternating.
 watermarks = [{"fg": wm1_fg, "mask_inv": wm1_mask_inv}, {"fg": wm2_fg, "mask_inv": wm2_mask_inv}]
 
+# Calculate the precise dimensions for the Picture-in-Picture (PiP) video based on the scaling factor, to ensure the PiP video fits correctly in the main video as an overlay.
 pip_width = int(main_width * pip_scale)
 pip_height = int(main_height * pip_scale)
 
+
+
+# ---------------------------------------------------------
+# DETECT IF VIDEO IS DARK (Low Brightness)
+# ---------------------------------------------------------
+
+# Read the first frame of the main video to determine its overall brightness.
 success, first_frame = video_capture.read()
 if not success:
-    video_capture.release()
-    exit()
+    print("Error: Could not read the first frame of the main video.") # Error message if no frame can be read.
+    video_capture.release() # Release the video capture object.
+    exit() # Exit the program.
 
-gray_first = cv2.cvtColor(first_frame, cv2.COLOR_BGR2GRAY)
-brightness = np.mean(gray_first)
-night = brightness < brightness_threshold
+gray_first = cv2.cvtColor(first_frame, cv2.COLOR_BGR2GRAY)  # Convert the first frame to grayscale, as brightness calculations are easier in grayscale.
+brightness = np.mean(gray_first)                            # Calculate the average pixel intensity (brightness) of the grayscale frame.
+    night = brightness < brightness_threshold               # Set `night` to True if the brightness is below the defined threshold, indicating a dark scene.
 
-video_capture.set(cv2.CAP_PROP_POS_FRAMES, 0)
+video_capture.set(cv2.CAP_PROP_POS_FRAMES, 0)               # Reset the video capture to the beginning, so we can process the video from the start again after checking brightness.
+frame_counter = 0                                           # Initialize a frame counter to keep track of the current frame number.
+pip_is_active = True                                        # Flag to control whether the PiP video should be active. Starts as True.
 
-frame_counter = 0
-pip_is_active = True
+
+
+
 
 while True:
     success, frame = video_capture.read()
