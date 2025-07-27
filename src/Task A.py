@@ -28,18 +28,43 @@ brightness_threshold = 100  # Value used to decide if a video scene is considere
 
 
 
+# ---------------------------------------------------------
+# WATERMARK PREPARATION FUNCTION
+# ---------------------------------------------------------
 
+# This function prepares a watermark image to be easily overlaid on a video frame.
+# This function was used because of the watermark images isn't png with transparent background (only containing the texts), so we need to create a white watermark.
 def prepare_white_watermark(path, video_dimensions):
+    # Read watermark image using OpenCV. `cv2.imread()` loads an image from the given path.
     watermark_img = cv2.imread(path)
     if watermark_img is None:
-        return None, None
+        return None, None  # If the image fails to load (file not found or corrupted), return nothing.
+
+    # Resize the watermark image to match the dimensions (width, height) of the main video.
+    # `interpolation=cv2.INTER_AREA` is used to ensures the watermark maintains good visual quality without introducing stuff that could make it look distorted or unprofessional final output, to ensure it fits well in the video.
     resized = cv2.resize(watermark_img, video_dimensions, interpolation=cv2.INTER_AREA)
+
+    # Convert the resized watermark image to grayscale to prepare for creating masks.
     gray = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
+
+    # Convert the grayscale image to a binary image (black and white) using thresholding.
+    # `cv2.THRESH_BINARY` makes pixels brighter than 10 into white (255) and others into black (0), this helps create a "mask" that identifies where the watermark is.
     _, mask = cv2.threshold(gray, 10, 255, cv2.THRESH_BINARY)
-    mask_inv = cv2.bitwise_not(mask)
+    mask_inv = cv2.bitwise_not(mask)  # Invert the mask (white areas become black, and black areas become white) to clear the area where the watermark will go.
+
+    # Create a completely white image (all pixels are 255) with the same size as the resized watermark.
+    # This will be used to make the watermark appear white, due to previous attempts to only extract the text, resulting in having an unclear white text watermark overlaid.
     white_layer = np.full(resized.shape, (255, 255, 255), dtype=np.uint8)
+
+    # Use bitwise AND operation with the `mask` to extract only the parts of the `white_layer`
+    # where the watermark actually exists (based on the original `mask`), this creates the white watermark foreground.
     white_foreground = cv2.bitwise_and(white_layer, white_layer, mask=mask)
+
+    # Return the white version of the watermark (foreground) and its inverted mask.
     return white_foreground, mask_inv
+
+
+
 
 face_cascade = cv2.CascadeClassifier(face_model_path)
 if face_cascade.empty():
