@@ -154,57 +154,87 @@ pip_is_active = True                                        # Flag to control wh
 
 
 
+# ---------------------------------------------------------
+# PROCESS EACH FRAME IN MAIN VIDEO
+# ---------------------------------------------------------
 
-
+# This is the main loop that processes the `input_video_path` frame by frame.
 while True:
-    success, frame = video_capture.read()
+    success, frame = video_capture.read() # Read the next frame from the main video.
     if not success:
-        break
+        break  # If `success` is False, it means we've reached the end of the video, so we break the loop.
 
+    
+    # ------------------- DARK SCENE BRIGHTENING -------------------
+    # If the `night` flag is True (meaning the video is dark), enhance the brightness of the current frame.
+    # `alpha` controls contrast (1.3 increases it slightly), `beta` controls brightness (50 adds to pixel values).
     if night:
-        frame = cv2.convertScaleAbs(frame, alpha=1.3, beta=50)
+        frame = cv2.convertScaleAbs(frame, alpha=1.3, beta=50) # Makes the dark scenes brighter and a bit more contrasted.
 
+    
+    # ------------------- FACE DETECTION -------------------
+    # Convert the current frame to grayscale for face detection, as face detection models usually work better on grayscale.
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    faces = face_cascade.detectMultiScale(
-        gray,1.15,8)
+    # Detect faces in the grayscale frame.
+    # `1.15`: scale factor (how much the image is shrunk at each step of detection).
+    # `8`: minNeighbors (how many neighboring rectangles need to be detected to consider a face found).
+    faces = face_cascade.detectMultiScale(gray, 1.15, 8)
 
+    # Filter faces based on size and aspect ratio to avoid detecting very small or oddly shaped objects as faces.
     filtered_faces = []
-    for (x, y, w, h) in faces:
-        if w > 40 and h > 40:
+    for (x, y, w, h) in faces: # Loop through each detected face (x, y are top-left coordinates; w, h are width and height).
+        if w > 40 and h > 40:  # Only consider detections larger than 40x40 pixels to avoid blurring small objects that are not faces.
+            # Calculate the aspect ratio of the detected face.
             aspect_ratio = w / h
-            if 0.6 <= aspect_ratio <= 1.5:
-                filtered_faces.append((x, y, w, h))
+            if 0.6 <= aspect_ratio <= 1.5: # Ensure the face is somewhat square-like (aspect ratio between 0.6 and 1.5).
+                filtered_faces.append((x, y, w, h)) # Add valid faces to the list.
 
+    
+    # ------------------- FACE BLURRING -------------------
+    # Loop through the `filtered_faces` and apply a blur to each detected face area.
     for (x, y, w, h) in filtered_faces:
-        padding = 20
-        x1 = max(x - padding, 0)
-        y1 = max(y - padding, 0)
-        x2 = min(x + w + padding, frame.shape[1])
-        y2 = min(y + h + padding, frame.shape[0])
+        padding = 20 # Add some extra space around the detected face for the blur.
+        x1 = max(x - padding, 0) # Calculate the top-left X coordinate for the blur region, ensuring it doesn't go below 0.
+        y1 = max(y - padding, 0) # Calculate the top-left Y coordinate, ensuring it doesn't go below 0.
+        x2 = min(x + w + padding, frame.shape[1]) # Calculate the bottom-right X coordinate, ensuring it stays within frame width.
+        y2 = min(y + h + padding, frame.shape[0]) # Calculate the bottom-right Y coordinate, ensuring it stays within frame height.
 
-        roi = frame[y1:y2, x1:x2]
-        blur_size = max(15, int(min(w, h) * 0.5))
-        if blur_size % 2 == 0:
+        roi = frame[y1:y2, x1:x2] # Extract the Region of Interest (roi), which is the part of the frame where the face is.
+        blur_size = max(15, int(min(w, h) * 0.5)) # Determine the blur strength (at least 15, or half the smaller dimension of the face).
+        if blur_size % 2 == 0: # Gaussian blur kernel size must be odd, if even, make it odd. This ensures proper centering, symmertry, and mathematical correctness for convolution operation (Gaussian blur).
             blur_size += 1
-        blurred = cv2.GaussianBlur(roi, (blur_size, blur_size), 30)
-        frame[y1:y2, x1:x2] = blurred
+        blurred = cv2.GaussianBlur(roi, (blur_size, blur_size), 30) # Apply Gaussian blur to the roi (Region of Interest).
+        frame[y1:y2, x1:x2] = blurred # Place the blurred roi (Region of Interest) back into the original frame.
 
+    
+    # ------------------- PICTURE-IN-PICTURE (PiP) -------------------
+    # If the `pip_is_active` flag is True, try to overlay the PiP video.
     if pip_is_active:
-        pip_success, pip_frame = pip_capture.read()
-        if pip_success:
-            pip_resized = cv2.resize(pip_frame, (pip_width, pip_height))
-            frame[pip_margin:pip_margin+pip_height, pip_margin:pip_margin+pip_width] = pip_resized
+        pip_success, pip_frame = pip_capture.read() # Read a frame from the PiP video.
+        if pip_success: # If a frame was successfully read from the PiP video:
+            pip_resized = cv2.resize(pip_frame, (pip_width, pip_height)) # Resize the PiP frame to the calculated PiP dimensions.
+            frame[pip_margin:pip_margin+pip_height, pip_margin:pip_margin+pip_width] = pip_resized # Overlay the resized PiP frame onto the main video frame at the specified margin position.
         else:
-            pip_is_active = False
+            pip_is_active = False  # If the PiP video runs out of frames, set `pip_is_active` to False to stop trying to overlay it.
 
-    current_time_sec = frame_counter / output_fps
-    watermark_index = int(current_time_sec / 5) % 2
-    active_watermark = watermarks[watermark_index]
+    
+    # ------------------- WATERMARK OVERLAY -------------------
+    current_time_sec = frame_counter / output_fps # Calculate the current time in seconds based on the frame counter and output FPS.
+    watermark_index = int(current_time_sec / 5) % 2 # Decide which watermark to use (alternates every 5 seconds (0 or 1)).
+    active_watermark = watermarks[watermark_index] # Select the current watermark data (foreground and mask) from the list.
+
+    # Apply the watermark:
+    # 1. Clear the area where the watermark will go using the inverted mask.
+    #    `bitwise_and(frame, frame, mask=active_watermark["mask_inv"])` makes the watermark area black in the `frame_bg`.
     frame_bg = cv2.bitwise_and(frame, frame, mask=active_watermark["mask_inv"])
+    # 2. Add the white watermark foreground to the cleared background.
+    #    `cv2.add()` adds the pixel values of the background and the white watermark, placing the watermark.
     frame = cv2.add(frame_bg, active_watermark["fg"])
 
-    video_writer.write(frame)
-    frame_counter += 1
+    
+    # ------------------- DISPLAY FRAME -------------------
+    video_writer.write(frame) # Write the processed frame to the output video file.
+    frame_counter += 1 # Increment the frame counter for the next loop iteration.
 
 
 
