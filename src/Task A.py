@@ -12,13 +12,13 @@ import numpy as np  # NumPy helps with matrix and array operations
 # ---------------------------------------------------------
 
 # Paths point to the input videos, watermarks, face detection model, and output file.
-input_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\alley.mp4"                # Main background video that will be processed.
-pip_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\talking.mp4"                # Small video overlay (Picture-in-Picture, or PiP) that will appear on top of the main video.
-endscreen_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\endscreen.mp4"        # Outro clip that will be added at the very end of the final video.
-watermark1_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark1.png"            # Path to the first watermark image.
-watermark2_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark2.png"            # Path to the second watermark image.
-face_model_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\New folder\face_detector.xml"   # XML file containing a pre-trained model to detect faces in the video frames.
-output_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\outputs\final_video_alley.avi" # Where the final processed video will be saved.
+input_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\alley.mp4"                        # Main background video that will be processed.
+pip_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\talking.mp4"                        # Small video overlay (Picture-in-Picture, or PiP) that will appear on top of the main video.
+endscreen_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\endscreen.mp4"                # Outro clip that will be added at the very end of the final video.
+watermark1_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark1.png"                    # Path to the first watermark image.
+watermark2_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark2.png"                    # Path to the second watermark image.
+face_model_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\New folder\face_detector.xml"           # XML file containing a pre-trained model to detect faces in the video frames.
+    output_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\outputs\final_video_alley.avi"    # Where the final processed video will be saved.
 
 # Configuration parameters
 output_fps = 30.0           # Fixed frames per second (FPS) for the output video because of input videos having different FPS.
