@@ -1,18 +1,33 @@
-import cv2
-import numpy as np
+# ---------------------------------------------------------
+# IMPORT LIBRARIES
+# ---------------------------------------------------------
 
-input_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\alley.mp4"
-pip_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\talking.mp4"
-endscreen_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\endscreen.mp4"
-watermark1_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark1.png"
-watermark2_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark2.png"
-face_model_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\face_detector.xml"
-output_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\outputs\final_video_alley.avi"
+import cv2          # OpenCV used for image/video processing
+import numpy as np  # NumPy helps with matrix and array operations
 
-output_fps = 30.0
-pip_scale = 0.25
-pip_margin = 20
-brightness_threshold = 100
+
+
+# ---------------------------------------------------------
+# FILE PATHS AND PARAMETERS
+# ---------------------------------------------------------
+
+# Paths point to the input videos, watermarks, face detection model, and output file.
+input_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\alley.mp4"                # Main background video that will be processed.
+pip_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\talking.mp4"                # Small video overlay (Picture-in-Picture, or PiP) that will appear on top of the main video.
+endscreen_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\endscreen.mp4"        # Outro clip that will be added at the very end of the final video.
+watermark1_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark1.png"            # Path to the first watermark image.
+watermark2_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark2.png"            # Path to the second watermark image.
+face_model_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\New folder\face_detector.xml"   # XML file containing a pre-trained model to detect faces in the video frames.
+output_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\outputs\final_video_alley.avi" # Where the final processed video will be saved.
+
+# Configuration parameters
+output_fps = 30.0           # Fixed frames per second (FPS) for the output video because of input videos having different FPS.
+pip_scale = 0.25            # Resizing factor for the Picture-in-Picture (PiP) video, 0.25 means the PiP video will be 25% of the main video's size.
+pip_margin = 20             # Margin (space) from the top and left edges for the PiP overlay, in pixels.
+brightness_threshold = 100  # Value used to decide if a video scene is considered "dark." If the average brightness of the first frame is below this, the scene is dark.
+
+
+
 
 def prepare_white_watermark(path, video_dimensions):
     watermark_img = cv2.imread(path)
