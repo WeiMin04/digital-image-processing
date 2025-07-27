@@ -206,15 +206,29 @@ while True:
     video_writer.write(frame)
     frame_counter += 1
 
-while True:
-    success, end_frame = endscreen_capture.read()
-    if not success:
-        break
-    resized_end = cv2.resize(end_frame, (main_width, main_height))
-    video_writer.write(resized_end)
 
-video_capture.release()
-pip_capture.release()
-endscreen_capture.release()
-video_writer.release()
-cv2.destroyAllWindows()
+
+# ---------------------------------------------------------
+# APPEND END SCREEN VIDEO
+# ---------------------------------------------------------
+
+# After the main video is processed, this loop appends the end screen video.
+while True:
+    success, end_frame = endscreen_capture.read() # Read a frame from the end screen video.
+    if not success:
+        break # If no more frames, break the loop.
+    resized_end = cv2.resize(end_frame, (main_width, main_height)) # Resize the end screen frame to match the main video's resolution.
+    video_writer.write(resized_end) # Write the resized end screen frame to the output video.
+
+
+
+# ---------------------------------------------------------
+# RELEASE ALL VIDEO FILES AND CLOSE WINDOWS
+# ---------------------------------------------------------
+
+# Release all the video capture and writer objects to free up resources and ensure the output video file is properly saved.
+video_capture.release()     # Releases the main input video.
+pip_capture.release()       # Releases the PiP video.
+endscreen_capture.release() # Releases the end screen video.
+video_writer.release()      # Releases the video writer, finalizing the output video file.
+cv2.destroyAllWindows()     # Closes all OpenCV windows that might have been opened.
