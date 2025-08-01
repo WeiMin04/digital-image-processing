@@ -12,13 +12,13 @@ import numpy as np  # NumPy helps with matrix and array operations
 # ---------------------------------------------------------
 
 # Paths point to the input videos, watermarks, face detection model, and output file.
-input_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\alley.mp4"                        # Main background video that will be processed.
-pip_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\talking.mp4"                        # Small video overlay (Picture-in-Picture, or PiP) that will appear on top of the main video.
-endscreen_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\endscreen.mp4"                # Outro clip that will be added at the very end of the final video.
-watermark1_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark1.png"                    # Path to the first watermark image.
-watermark2_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark2.png"                    # Path to the second watermark image.
-face_model_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\New folder\face_detector.xml"           # XML file containing a pre-trained model to detect faces in the video frames.
-    output_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\outputs\final_video_alley.avi"    # Where the final processed video will be saved.
+input_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\alley.mp4"                  # Main background video that will be processed.
+pip_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\talking.mp4"                  # Small video overlay (Picture-in-Picture, or PiP) that will appear on top of the main video.
+endscreen_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\endscreen.mp4"          # Outro clip that will be added at the very end of the final video.
+watermark1_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark1.png"              # Path to the first watermark image.
+watermark2_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark2.png"              # Path to the second watermark image.
+face_model_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\New folder\face_detector.xml"     # XML file containing a pre-trained model to detect faces in the video frames.
+output_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\outputs\final_video_alley.avi"  # Where the final processed video will be saved.
 
 # Configuration parameters
 output_fps = 30.0           # Fixed frames per second (FPS) for the output video because of input videos having different FPS.
@@ -26,6 +26,7 @@ pip_scale = 0.25            # Resizing factor for the Picture-in-Picture (PiP) v
 pip_margin = 20             # Margin (space) from the top and left edges for the PiP overlay, in pixels.
 brightness_threshold = 100  # Value used to decide if a video scene is considered "dark." If the average brightness of the first frame is below this, the scene is dark.
 
+print("Script initialized with all paths and parameters.")
 
 
 # ---------------------------------------------------------
@@ -35,9 +36,11 @@ brightness_threshold = 100  # Value used to decide if a video scene is considere
 # This function prepares a watermark image to be easily overlaid on a video frame.
 # This function was used because of the watermark images isn't png with transparent background (only containing the texts), so we need to create a white watermark.
 def prepare_white_watermark(path, video_dimensions):
+    print(f"   - Preparing watermark from: {path}")
     # Read watermark image using OpenCV. `cv2.imread()` loads an image from the given path.
     watermark_img = cv2.imread(path)
     if watermark_img is None:
+        print(f"   - ERROR: Failed to read watermark image at {path}.")
         return None, None  # If the image fails to load (file not found or corrupted), return nothing.
 
     # Resize the watermark image to match the dimensions (width, height) of the main video.
@@ -60,6 +63,7 @@ def prepare_white_watermark(path, video_dimensions):
     # where the watermark actually exists (based on the original `mask`), this creates the white watermark foreground.
     white_foreground = cv2.bitwise_and(white_layer, white_layer, mask=mask)
 
+    print(f"   - Watermark prepared successfully.")
     # Return the white version of the watermark (foreground) and its inverted mask.
     return white_foreground, mask_inv
 
@@ -68,38 +72,40 @@ def prepare_white_watermark(path, video_dimensions):
 # ---------------------------------------------------------
 # LOAD FACE DETECTOR (Haar Cascade Classifier)
 # ---------------------------------------------------------
-
+print("\nLoading face detection model...")
 # Loading the pre-trained face detection model from the group assignment zip file.
 face_cascade = cv2.CascadeClassifier(face_model_path) # `cv2.CascadeClassifier()` initializes the face detection model using the XML file.
 if face_cascade.empty():
     print("Error: Face model failed to load. Please check the path.") # Print an error message if the model couldn't be loaded.
     exit()  # Exit the program if the face detection model isn't loaded correctly.
-
+print("Face detection model loaded successfully.")
 
 
 # ---------------------------------------------------------
 # OPEN VIDEO STREAMS
 # ---------------------------------------------------------
-
+print("\nOpening video files...")
 # Open each video file using `cv2.VideoCapture` for the program to read frames from the videos.
-video_capture = cv2.VideoCapture(input_video_path)          # Opens the main input video.
-pip_capture = cv2.VideoCapture(pip_video_path)              # Opens the Picture-in-Picture video.
+video_capture = cv2.VideoCapture(input_video_path)       # Opens the main input video.
+pip_capture = cv2.VideoCapture(pip_video_path)           # Opens the Picture-in-Picture video.
 endscreen_capture = cv2.VideoCapture(endscreen_video_path)  # Opens the end screen video.
 
 # Exit if any of the videos fail to load (incorrect path or corrupted file).
 if not video_capture.isOpened() or not pip_capture.isOpened() or not endscreen_capture.isOpened():
     print("Error: One or more video files failed to load. Please check the paths.") # Informing the error.
     exit() # Stop the program if any video cannot be opened.
-
+print("All video files opened successfully.")
 
 
 # ---------------------------------------------------------
 # GET VIDEO PROPERTIES
 # ---------------------------------------------------------
-
+print("\nReading video properties and setting up writer")
 # Get the width and height of the main video to set up the output video and resize overlays correctly.
-main_width = int(video_capture.get(cv2.CAP_PROP_FRAME_WIDTH))    # Get the width of the video frames.
+main_width = int(video_capture.get(cv2.CAP_PROP_FRAME_WIDTH))   # Get the width of the video frames.
 main_height = int(video_capture.get(cv2.CAP_PROP_FRAME_HEIGHT))  # Get the height of the video frames.
+print(f"   - Main video dimensions: {main_width}x{main_height}")
+print(f"   - Output FPS set to: {output_fps}")
 
 # Create a `cv2.VideoWriter` object to save the processed video.
 # `output_video_path`: Where the video will be saved.
@@ -108,13 +114,13 @@ main_height = int(video_capture.get(cv2.CAP_PROP_FRAME_HEIGHT))  # Get the heigh
 # `(main_width, main_height)`: The resolution of the output video.
 fourcc = cv2.VideoWriter_fourcc(*'MJPG') # Define the video codec.
 video_writer = cv2.VideoWriter(output_video_path, fourcc, output_fps, (main_width, main_height))
-
+print(f"Video writer configured for output: {output_video_path}")
 
 
 # ---------------------------------------------------------
 # PREPARE WATERMARK IMAGES
 # ---------------------------------------------------------
-
+print("\nPreparing watermarks...")
 # Call the `prepare_white_watermark` function for both watermark images.
 wm1_fg, wm1_mask_inv = prepare_white_watermark(watermark1_path, (main_width, main_height))  # Prepare the first watermark image.
 wm2_fg, wm2_mask_inv = prepare_white_watermark(watermark2_path, (main_width, main_height))  # Prepare the second watermark image.
@@ -126,17 +132,18 @@ if wm1_fg is None or wm2_fg is None:
 
 # Store both watermark data (foreground and inverted mask) in a list, this makes it easy to switch between them later for alternating.
 watermarks = [{"fg": wm1_fg, "mask_inv": wm1_mask_inv}, {"fg": wm2_fg, "mask_inv": wm2_mask_inv}]
+print("Both watermarks are ready.")
 
 # Calculate the precise dimensions for the Picture-in-Picture (PiP) video based on the scaling factor, to ensure the PiP video fits correctly in the main video as an overlay.
 pip_width = int(main_width * pip_scale)
 pip_height = int(main_height * pip_scale)
-
+print(f"   - PiP dimensions calculated: {pip_width}x{pip_height}")
 
 
 # ---------------------------------------------------------
 # DETECT IF VIDEO IS DARK (Low Brightness)
 # ---------------------------------------------------------
-
+print("\nAnalyzing video brightness...")
 # Read the first frame of the main video to determine its overall brightness.
 success, first_frame = video_capture.read()
 if not success:
@@ -144,26 +151,35 @@ if not success:
     video_capture.release() # Release the video capture object.
     exit() # Exit the program.
 
-gray_first = cv2.cvtColor(first_frame, cv2.COLOR_BGR2GRAY)  # Convert the first frame to grayscale, as brightness calculations are easier in grayscale.
-brightness = np.mean(gray_first)                            # Calculate the average pixel intensity (brightness) of the grayscale frame.
-    night = brightness < brightness_threshold               # Set `night` to True if the brightness is below the defined threshold, indicating a dark scene.
+gray_first = cv2.cvtColor(first_frame, cv2.COLOR_BGR2GRAY)          # Convert the first frame to grayscale, as brightness calculations are easier in grayscale.
+brightness = np.mean(gray_first)                                    # Calculate the average pixel intensity (brightness) of the grayscale frame.
+print(f"   - Average brightness of first frame: {brightness:.2f}")
+night = brightness < brightness_threshold                           # Set `night` to True if the brightness is below the defined threshold, indicating a dark scene.
+
+if night:
+    print("   - Dark scene detected. Brightness will be enhanced.")
+else:
+    print("   - Bright scene detected. No brightness enhancement needed.")
 
 video_capture.set(cv2.CAP_PROP_POS_FRAMES, 0)               # Reset the video capture to the beginning, so we can process the video from the start again after checking brightness.
 frame_counter = 0                                           # Initialize a frame counter to keep track of the current frame number.
 pip_is_active = True                                        # Flag to control whether the PiP video should be active. Starts as True.
-
+print("   - Resetting video to start processing from frame 0.")
 
 
 # ---------------------------------------------------------
 # PROCESS EACH FRAME IN MAIN VIDEO
 # ---------------------------------------------------------
-
+print("\nStarting main video processing loop...")
 # This is the main loop that processes the `input_video_path` frame by frame.
 while True:
     success, frame = video_capture.read() # Read the next frame from the main video.
     if not success:
+        print("\nReached end of main video.")
         break  # If `success` is False, it means we've reached the end of the video, so we break the loop.
 
+    if frame_counter % 100 == 0:
+        print(f"   - Processing frame #{frame_counter}...")
     
     # ------------------- DARK SCENE BRIGHTENING -------------------
     # If the `night` flag is True (meaning the video is dark), enhance the brightness of the current frame.
@@ -192,6 +208,9 @@ while True:
     
     # ------------------- FACE BLURRING -------------------
     # Loop through the `filtered_faces` and apply a blur to each detected face area.
+    if len(filtered_faces) > 0 and frame_counter % 100 == 0:
+        print(f"      - Detected and blurring {len(filtered_faces)} face(s) in frame #{frame_counter}.")
+        
     for (x, y, w, h) in filtered_faces:
         padding = 20 # Add some extra space around the detected face for the blur.
         x1 = max(x - padding, 0) # Calculate the top-left X coordinate for the blur region, ensuring it doesn't go below 0.
@@ -215,6 +234,7 @@ while True:
             pip_resized = cv2.resize(pip_frame, (pip_width, pip_height)) # Resize the PiP frame to the calculated PiP dimensions.
             frame[pip_margin:pip_margin+pip_height, pip_margin:pip_margin+pip_width] = pip_resized # Overlay the resized PiP frame onto the main video frame at the specified margin position.
         else:
+            print("   - PiP video has ended. Deactivating PiP overlay.")
             pip_is_active = False  # If the PiP video runs out of frames, set `pip_is_active` to False to stop trying to overlay it.
 
     
@@ -241,11 +261,12 @@ while True:
 # ---------------------------------------------------------
 # APPEND END SCREEN VIDEO
 # ---------------------------------------------------------
-
+print("\nAppending end screen video...")
 # After the main video is processed, this loop appends the end screen video.
 while True:
     success, end_frame = endscreen_capture.read() # Read a frame from the end screen video.
     if not success:
+        print("End screen video appended successfully.")
         break # If no more frames, break the loop.
     resized_end = cv2.resize(end_frame, (main_width, main_height)) # Resize the end screen frame to match the main video's resolution.
     video_writer.write(resized_end) # Write the resized end screen frame to the output video.
@@ -255,10 +276,12 @@ while True:
 # ---------------------------------------------------------
 # RELEASE ALL VIDEO FILES AND CLOSE WINDOWS
 # ---------------------------------------------------------
-
+print("\nReleasing all video resources...")
 # Release all the video capture and writer objects to free up resources and ensure the output video file is properly saved.
-video_capture.release()     # Releases the main input video.
-pip_capture.release()       # Releases the PiP video.
-endscreen_capture.release() # Releases the end screen video.
-video_writer.release()      # Releases the video writer, finalizing the output video file.
-cv2.destroyAllWindows()     # Closes all OpenCV windows that might have been opened.
+video_capture.release()          # Releases the main input video.
+pip_capture.release()            # Releases the PiP video.
+endscreen_capture.release()      # Releases the end screen video.
+video_writer.release()           # Releases the video writer, finalizing the output video file.
+cv2.destroyAllWindows()          # Closes all OpenCV windows that might have been opened.
+
+print(f"\nProcessing complete! Final video saved to: {output_video_path}")
