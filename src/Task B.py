@@ -256,10 +256,10 @@ def process_document(image_path, output_dir, padding_ratio=0.15):
 
 if __name__ == '__main__':
     # Set the path to the folder containing input document images.
-    input_dir = r"C:\Users\Rayna\Downloads\Task B\Converted"
+    input_dir = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\Task B\Converted"
 
     # Set the path to the folder where the paragraph images will be saved.
-    output_dir = r"C:\Users\Rayna\Downloads\Task B\Result"
+    output_dir = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\Task B\Result"
 
     # Loop through images named 001.png to 008.png.
     for i in range(1, 9):
