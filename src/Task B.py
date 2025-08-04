@@ -1,3 +1,8 @@
+# ---------------------------------------------------------------------------------------------
+# Converted folder is the file containing all the original report .png with all the paragraphs
+# Result folder is where all the extracted paragraphs will be saved into
+# ---------------------------------------------------------------------------------------------
+
 # ---------------------------------------------------------
 # IMPORT LIBRARIES
 # ---------------------------------------------------------
