@@ -1,3 +1,8 @@
+# ---------------------------------------------------------------------------------------------
+# Alley Video
+# The same code is used for the other 3 videos, except for Face Detection section
+# ---------------------------------------------------------------------------------------------
+
 # ---------------------------------------------------------
 # IMPORT LIBRARIES
 # ---------------------------------------------------------
@@ -8,7 +13,7 @@ import numpy as np  # NumPy helps with matrix and array operations
 
 
 # ---------------------------------------------------------
-# FILE PATHS AND PARAMETERS
+# FILE PATHS AND PARAMETERS - FOR ALLEY VIDEO
 # ---------------------------------------------------------
 
 # Paths point to the input videos, watermarks, face detection model, and output file.
@@ -195,6 +200,18 @@ while True:
     # `1.15`: scale factor (how much the image is shrunk at each step of detection).
     # `8`: minNeighbors (how many neighboring rectangles need to be detected to consider a face found).
     faces = face_cascade.detectMultiScale(gray, 1.15, 8)
+
+    '''
+    # Haar Cascade adjustment for other videos
+    # Office Video
+    faces = face_cascade.detectMultiScale(gray, 1.2, 8)
+    
+    # Singapore Video
+    faces = face_cascade.detectMultiScale(gray, 1.05, 10)
+
+    # Traffic Video
+    faces = face_cascade.detectMultiScale(gray, 1.15, 8)
+    '''
 
     # Filter faces based on size and aspect ratio to avoid detecting very small or oddly shaped objects as faces.
     filtered_faces = []
