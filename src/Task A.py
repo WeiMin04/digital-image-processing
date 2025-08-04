@@ -22,7 +22,7 @@ pip_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assig
 endscreen_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\endscreen.mp4"          # Outro clip that will be added at the very end of the final video.
 watermark1_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark1.png"              # Path to the first watermark image.
 watermark2_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\watermark2.png"              # Path to the second watermark image.
-face_model_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\New folder\face_detector.xml"     # XML file containing a pre-trained model to detect faces in the video frames.
+face_model_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\data\face_detector.xml"     # XML file containing a pre-trained model to detect faces in the video frames.
 output_video_path = r"C:\Users\User\OneDrive\Desktop\Digital Image Processing Assignment\outputs\final_video_alley.avi"  # Where the final processed video will be saved.
 
 # Configuration parameters
